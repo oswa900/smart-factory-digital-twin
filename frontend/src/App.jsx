@@ -77,6 +77,19 @@ export default function App() {
     }
   }
 
+  const exportWorkOrdersCSV = () => {
+    if (!data?.work_orders?.length) return
+    const headers = Object.keys(data.work_orders[0]).join(',')
+    const rows = data.work_orders.map((r) => Object.values(r).map((v) => `"${v}"`).join(','))
+    const blob = new Blob([[headers, ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'work_orders.csv'
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
   return (
     <div className="layout">
       <header className="topbar">
@@ -193,7 +206,10 @@ export default function App() {
           )}
 
           <section className="panel">
-            <h2>Automated Work Orders (SQLite)</h2>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+              <h2 style={{ margin: 0 }}>Automated Work Orders (SQLite)</h2>
+              <button className="btn" onClick={exportWorkOrdersCSV}>Export CSV</button>
+            </div>
             <table>
               <thead>
                 <tr>
@@ -226,6 +242,30 @@ export default function App() {
               </tbody>
             </table>
           </section>
+
+          {data.hourly && (
+            <section className="panel">
+              <h2>Hourly Telemetry Breakdown (Throughput & Energy)</h2>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Hour</th>
+                    <th>Good Units</th>
+                    <th>Energy (kWh)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.hourly.map((h) => (
+                    <tr key={h.hour}>
+                      <td><strong>H{h.hour}</strong></td>
+                      <td>{h.good_units.toLocaleString()} u</td>
+                      <td>{h.energy_kwh.toFixed(1)} kWh</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          )}
         </>
       )}
     </div>

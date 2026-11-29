@@ -1,6 +1,15 @@
 # Smart Factory Digital Twin — Full-Stack Platform
 
-Decoupled **Full-Stack Digital Twin** for a 4-stage automotive assembly line (`Stamping -> CNC Machining -> Laser Welding -> EOL Vision QA`) with **FastAPI**, **React + Vite**, **SQLite**, and **Docker Compose**.
+![CI Pipeline](https://github.com/oswa900/smart-factory-digital-twin/actions/workflows/ci.yml/badge.svg)
+
+Decoupled **Full-Stack Digital Twin** for a 4-stage automotive assembly line (`Stamping -> CNC Machining -> Laser Welding -> EOL Vision QA`) with **FastAPI**, **React + Vite**, **SQLite / PostgreSQL**, and **Docker Compose**.
+
+```mermaid
+flowchart LR
+    UI["React + Vite SCADA UI (:5173)"] -->|REST / JSON| API["FastAPI Backend (:8000)"]
+    API --> TWIN["Digital Twin & What-If Engine"]
+    API --> DB[("SQLite / PostgreSQL")]
+```
 
 ## Architecture
 
