@@ -67,6 +67,16 @@ def run_simulation(req: SimulationRequest):
     )
     merged = base_stations.merge(imp_stations, on=["station_id", "station_name"], suffixes=("_base", "_imp"))
 
+    hourly_df = (
+        res["improved_df"]
+        .groupby("hour", as_index=False)
+        .agg(good_units=("good_units", "sum"), energy_kwh=("energy_kwh", "sum"))
+    )
+
+    if not orders_df.empty:
+        orders_df = orders_df.copy()
+        orders_df.insert(0, "id", range(1, len(orders_df) + 1))
+
     return {
         "kpis": {
             "base_throughput": res["base_throughput"],
@@ -76,6 +86,7 @@ def run_simulation(req: SimulationRequest):
             "total_annual_roi_usd": res["total_annual_roi_usd"],
         },
         "stations": merged.to_dict(orient="records"),
+        "hourly": hourly_df.to_dict(orient="records"),
         "work_orders": orders_df.to_dict(orient="records") if not orders_df.empty else [],
     }
 

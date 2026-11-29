@@ -30,6 +30,22 @@ export default function App() {
     runSimulation()
   }, [hours, cncSmed, qaBoost])
 
+  const updateOrderStatus = async (orderId, newStatus) => {
+    const res = await fetch(`/api/work-orders/${orderId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: newStatus }),
+    })
+    if (res.ok && data) {
+      setData({
+        ...data,
+        work_orders: data.work_orders.map((wo) =>
+          wo.id === orderId ? { ...wo, status: newStatus } : wo
+        ),
+      })
+    }
+  }
+
   return (
     <div className="layout">
       <header className="topbar">
@@ -119,12 +135,21 @@ export default function App() {
               </thead>
               <tbody>
                 {data.work_orders.map((wo, idx) => (
-                  <tr key={idx}>
+                  <tr key={wo.id || idx}>
                     <td><strong>{wo.station_id}</strong></td>
                     <td>{wo.severity}</td>
                     <td>{wo.issue}</td>
                     <td>{wo.recommended_action}</td>
-                    <td>{wo.status}</td>
+                    <td>
+                      <select
+                        value={wo.status}
+                        onChange={(e) => updateOrderStatus(wo.id || idx + 1, e.target.value)}
+                      >
+                        <option value="OPEN">OPEN</option>
+                        <option value="IN_PROGRESS">IN_PROGRESS</option>
+                        <option value="CLOSED">CLOSED</option>
+                      </select>
+                    </td>
                   </tr>
                 ))}
               </tbody>
