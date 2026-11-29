@@ -1,12 +1,33 @@
 services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: twin_user
+      POSTGRES_PASSWORD: twin_password
+      POSTGRES_DB: digital_twin
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U twin_user -d digital_twin"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
   backend:
     build:
       context: .
       dockerfile: backend/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://twin_user:twin_password@db:5432/digital_twin
     ports:
       - "8000:8000"
     volumes:
       - ./data:/app/data
+    depends_on:
+      db:
+        condition: service_healthy
 
   frontend:
     build:
@@ -16,3 +37,6 @@ services:
       - "5173:5173"
     depends_on:
       - backend
+
+volumes:
+  pgdata:
