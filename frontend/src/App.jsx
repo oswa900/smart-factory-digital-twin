@@ -6,6 +6,17 @@ export default function App() {
   const [cncSmed, setCncSmed] = useState(35)
   const [qaBoost, setQaBoost] = useState(25)
   const [data, setData] = useState(null)
+  const [scenarios, setScenarios] = useState([])
+  const [scenarioName, setScenarioName] = useState('')
+
+  const fetchScenarios = async () => {
+    const res = await fetch('/api/scenarios')
+    if (res.ok) setScenarios(await res.json())
+  }
+
+  useEffect(() => {
+    fetchScenarios()
+  }, [])
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light')
@@ -46,6 +57,26 @@ export default function App() {
     }
   }
 
+  const saveScenario = async () => {
+    if (!data || !scenarioName.trim()) return
+    const res = await fetch('/api/scenarios', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: scenarioName.trim(),
+        hours,
+        cnc_changeover_reduction_pct: cncSmed,
+        qa_automation_boost_pct: qaBoost,
+        improved_throughput: data.kpis.improved_throughput,
+        total_annual_roi_usd: data.kpis.total_annual_roi_usd,
+      }),
+    })
+    if (res.ok) {
+      setScenarioName('')
+      fetchScenarios()
+    }
+  }
+
   return (
     <div className="layout">
       <header className="topbar">
@@ -72,6 +103,16 @@ export default function App() {
           <div className="control">
             <label>EOL Vision QA Automation: <strong>{qaBoost}%</strong></label>
             <input type="range" min="0" max="50" step="5" value={qaBoost} onChange={(e) => setQaBoost(+e.target.value)} />
+          </div>
+          <div className="control" style={{ display: 'flex', alignItems: 'flex-end', gap: '8px' }}>
+            <input
+              type="text"
+              placeholder="Scenario name..."
+              value={scenarioName}
+              onChange={(e) => setScenarioName(e.target.value)}
+              style={{ flex: 1, padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)' }}
+            />
+            <button className="btn" onClick={saveScenario}>Save Scenario</button>
           </div>
         </div>
       </section>
@@ -120,6 +161,36 @@ export default function App() {
               </div>
             ))}
           </section>
+
+          {scenarios.length > 0 && (
+            <section className="panel">
+              <h2>Saved Scenarios Comparison</h2>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Scenario</th>
+                    <th>Shift (h)</th>
+                    <th>CNC SMED</th>
+                    <th>QA Boost</th>
+                    <th>Throughput</th>
+                    <th>Annual ROI (USD)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {scenarios.map((sc) => (
+                    <tr key={sc.id}>
+                      <td><strong>{sc.name}</strong></td>
+                      <td>{sc.hours}h</td>
+                      <td>{sc.cnc_smed}%</td>
+                      <td>{sc.qa_boost}%</td>
+                      <td>{sc.improved_throughput.toLocaleString()} u</td>
+                      <td>${sc.annual_roi_usd.toLocaleString()}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          )}
 
           <section className="panel">
             <h2>Automated Work Orders (SQLite)</h2>

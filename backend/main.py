@@ -36,6 +36,15 @@ class WorkOrderUpdate(BaseModel):
     status: str = Field(..., pattern="^(OPEN|IN_PROGRESS|CLOSED)$")
 
 
+class ScenarioCreate(BaseModel):
+    name: str = Field(..., min_length=2, max_length=60)
+    hours: int
+    cnc_changeover_reduction_pct: float
+    qa_automation_boost_pct: float
+    improved_throughput: int
+    total_annual_roi_usd: float
+
+
 @app.get("/api/health")
 def health():
     return {"status": "ok", "service": "digital-twin-api"}
@@ -111,3 +120,41 @@ def update_work_order(order_id: int, body: WorkOrderUpdate):
         if cur.rowcount == 0:
             raise HTTPException(status_code=404, detail="Work order not found")
     return {"id": order_id, "status": body.status}
+
+
+@app.post("/api/scenarios")
+def save_scenario(sc: ScenarioCreate):
+    Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
+    with sqlite3.connect(DB_PATH) as conn:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS saved_scenarios (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT,
+                hours INTEGER,
+                cnc_smed REAL,
+                qa_boost REAL,
+                improved_throughput INTEGER,
+                annual_roi_usd REAL
+            )
+            """
+        )
+        conn.execute(
+            "INSERT INTO saved_scenarios (name, hours, cnc_smed, qa_boost, improved_throughput, annual_roi_usd) VALUES (?, ?, ?, ?, ?, ?)",
+            (sc.name, sc.hours, sc.cnc_changeover_reduction_pct, sc.qa_automation_boost_pct, sc.improved_throughput, sc.total_annual_roi_usd),
+        )
+        conn.commit()
+    return {"status": "saved", "name": sc.name}
+
+
+@app.get("/api/scenarios")
+def list_scenarios():
+    if not Path(DB_PATH).exists():
+        return []
+    with sqlite3.connect(DB_PATH) as conn:
+        conn.row_factory = sqlite3.Row
+        try:
+            rows = conn.execute("SELECT * FROM saved_scenarios ORDER BY id DESC LIMIT 10").fetchall()
+            return [dict(r) for r in rows]
+        except sqlite3.OperationalError:
+            return []
